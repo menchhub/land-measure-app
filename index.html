@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Land Size Measure</title>
+    <meta name="theme-color" content="#0b6bcb" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="app-header">
+        <div class="left-head">
+          <button id="menuToggleBtn" class="icon-btn" aria-label="Toggle menu">☰</button>
+          <div>
+            <h1>Land Size Measure</h1>
+            <p>Draw, edit, and manage land plots with full control.</p>
+          </div>
+        </div>
+        <button id="installBtn" class="ghost" hidden>Install App</button>
+      </header>
+
+      <section class="layout">
+        <aside id="sidePanel" class="panel open">
+          <div id="onboarding" class="card onboarding">
+            <h2>Quick Start</h2>
+            <ol>
+              <li>Set plot details and map style.</li>
+              <li>Use Manual Draw + edit tools or GPS/import/simulation.</li>
+              <li>Save using a plot code, then export reports/backups.</li>
+            </ol>
+            <button id="dismissOnboardingBtn">Got it</button>
+          </div>
+
+          <nav class="pane-nav card">
+            <button class="pane-btn active" data-pane="pane-draw">Draw</button>
+            <button class="pane-btn" data-pane="pane-plot">Plot</button>
+            <button class="pane-btn" data-pane="pane-library">Library</button>
+            <button class="pane-btn" data-pane="pane-export">Export</button>
+            <button class="pane-btn" data-pane="pane-settings">Settings</button>
+          </nav>
+
+          <div id="pane-draw" class="pane active">
+            <div class="card">
+              <h2>Manual Editing</h2>
+              <div class="grid two">
+                <button id="manualModeBtn">Manual: Off</button>
+                <button id="drawModeBtn">Mode: Add</button>
+              </div>
+              <p class="mini-help">
+                Add mode: tap map to add points, drag handles to adjust. Erase mode removes nearest point. Select mode supports multi-point transforms.
+              </p>
+              <div class="grid two">
+                <button id="undoBtn">Undo</button>
+                <button id="clearBtn" class="danger">Clear</button>
+              </div>
+              <button id="closePolygonBtn">Close Polygon</button>
+            </div>
+
+            <div class="card">
+              <h2>Selection Transform</h2>
+              <div class="grid two">
+                <button id="selectAllBtn">Select All</button>
+                <button id="clearSelectionBtn">Clear Selection</button>
+              </div>
+              <div class="grid two">
+                <div class="field">
+                  <label for="nudgeStepInput">Nudge Step (m)</label>
+                  <input id="nudgeStepInput" type="number" min="0.2" step="0.2" value="1.5" />
+                </div>
+                <div class="field">
+                  <label for="scaleFactorInput">Scale Factor</label>
+                  <input id="scaleFactorInput" type="number" min="0.5" max="2.5" step="0.05" value="1.05" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="rotateDegInput">Rotate (degrees)</label>
+                <input id="rotateDegInput" type="number" min="-180" max="180" step="1" value="10" />
+              </div>
+              <div class="grid two">
+                <button id="nudgeNorthBtn">Nudge North</button>
+                <button id="nudgeSouthBtn">Nudge South</button>
+                <button id="nudgeWestBtn">Nudge West</button>
+                <button id="nudgeEastBtn">Nudge East</button>
+              </div>
+              <div class="grid two">
+                <button id="rotateLeftBtn">Rotate -</button>
+                <button id="rotateRightBtn">Rotate +</button>
+                <button id="scaleDownBtn">Scale -</button>
+                <button id="scaleUpBtn">Scale +</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Polygon Type</h2>
+              <div class="field">
+                <label for="polygonTypeSelect">Template</label>
+                <select id="polygonTypeSelect">
+                  <option value="free">Free Draw</option>
+                  <option value="rectangle">Rectangle</option>
+                  <option value="circle">Circle</option>
+                </select>
+              </div>
+              <div class="grid two">
+                <div class="field">
+                  <label for="simRadiusInput">Radius (m)</label>
+                  <input id="simRadiusInput" type="number" min="5" value="25" />
+                </div>
+                <div class="field">
+                  <label for="simStepsInput">Points</label>
+                  <input id="simStepsInput" type="number" min="6" value="24" />
+                </div>
+              </div>
+              <div class="grid two">
+                <button id="applyTemplateBtn">Apply Template</button>
+                <button id="stopSimulationBtn" disabled>Stop Simulation</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>GPS / Import</h2>
+              <div class="grid two">
+                <button id="startGpsBtn">Start Recording</button>
+                <button id="stopGpsBtn" disabled>Stop GPS</button>
+              </div>
+              <p class="mini-help">
+                Walking boundary: tap Start Recording, walk the edge, then Stop and Close Polygon. Drone boundary: import GPX/GeoJSON from your flight app.
+              </p>
+              <div class="field">
+                <label for="routeFile">Import Drone Track (GeoJSON/GPX)</label>
+                <input id="routeFile" type="file" accept=".geojson,.json,.gpx" />
+              </div>
+            </div>
+          </div>
+
+          <div id="pane-plot" class="pane">
+            <div class="card">
+              <h2>Plot Info</h2>
+              <div class="field">
+                <label for="plotCodeInput">Plot Code</label>
+                <input id="plotCodeInput" type="text" placeholder="Auto-generated" />
+              </div>
+              <div class="grid two">
+                <button id="generatePlotCodeBtn">Generate Code</button>
+                <button id="findByCodeBtn">Find by Code</button>
+              </div>
+              <div class="field">
+                <label for="plotNameInput">Plot Name</label>
+                <input id="plotNameInput" type="text" placeholder="North Field" />
+              </div>
+              <div class="field">
+                <label for="ownerNameInput">Owner</label>
+                <input id="ownerNameInput" type="text" placeholder="Owner name" />
+              </div>
+              <div class="field">
+                <label for="notesInput">Notes</label>
+                <textarea id="notesInput" rows="3" placeholder="Optional notes"></textarea>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Metrics</h2>
+              <div class="metrics">
+                <div><span>Area</span><strong id="areaOut">0 m²</strong></div>
+                <div><span>Perimeter</span><strong id="perimeterOut">0 m</strong></div>
+                <div><span>Points</span><strong id="pointsOut">0</strong></div>
+                <div><span>Updated</span><strong id="updatedAtOut">-</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="pane-library" class="pane">
+            <div class="card">
+              <h2>Saved Measurements</h2>
+              <div class="grid two">
+                <input id="saveNameInput" type="text" placeholder="Save name" />
+                <button id="saveMeasurementBtn">Save Current</button>
+              </div>
+              <div class="field">
+                <label for="savedList">Saved list</label>
+                <select id="savedList"></select>
+              </div>
+              <div class="grid two">
+                <button id="loadSavedBtn">Load</button>
+                <button id="deleteSavedBtn" class="danger">Delete</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Cloud Sync (Optional)</h2>
+              <div class="field">
+                <label for="syncEndpointInput">Sync Endpoint URL</label>
+                <input id="syncEndpointInput" type="url" placeholder="https://your-server.com/api/land-sync" />
+              </div>
+              <div class="field">
+                <label for="syncTokenInput">Bearer Token (optional)</label>
+                <input id="syncTokenInput" type="password" placeholder="Token" />
+              </div>
+              <div class="grid two">
+                <button id="pushSyncBtn">Push</button>
+                <button id="pullSyncBtn">Pull</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="pane-export" class="pane">
+            <div class="card">
+              <h2>Export</h2>
+              <div class="field">
+                <label class="inline-check">
+                  <input id="includeEditOverlaysExport" type="checkbox" />
+                  Include edit handles in export
+                </label>
+              </div>
+              <div class="grid">
+                <button id="exportPdfBtn">Export Report PDF</button>
+                <button id="exportImageBtn">Export Report Image</button>
+                <button id="exportCsvBtn">Export Current CSV</button>
+                <button id="exportBackupJsonBtn">Export Backup JSON</button>
+              </div>
+              <div class="field">
+                <label for="backupFile">Import Backup JSON</label>
+                <input id="backupFile" type="file" accept=".json" />
+              </div>
+            </div>
+          </div>
+
+          <div id="pane-settings" class="pane">
+            <div class="card">
+              <h2>Map & Style</h2>
+              <div class="field">
+                <label for="mapSearchInput">Search Location</label>
+                <div class="grid two">
+                  <input id="mapSearchInput" type="text" placeholder="City, address, landmark..." />
+                  <button id="searchMapBtn">Search</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="mapLayerSelect">Basemap</label>
+                <select id="mapLayerSelect"></select>
+              </div>
+              <div class="grid two">
+                <button id="openStreetViewBtn">Open Street View</button>
+                <button id="centerToUserBtn">My Location</button>
+              </div>
+              <div class="grid two">
+                <div class="field">
+                  <label for="strokeColorInput">Boundary Color</label>
+                  <input id="strokeColorInput" type="color" value="#0b6bcb" />
+                </div>
+                <div class="field">
+                  <label for="fillColorInput">Fill Color</label>
+                  <input id="fillColorInput" type="color" value="#0b6bcb" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="fillOpacityInput">Fill Opacity</label>
+                <input id="fillOpacityInput" type="range" min="0.05" max="0.8" step="0.05" value="0.18" />
+              </div>
+              <button id="applyStyleBtn">Apply Style</button>
+            </div>
+
+            <div class="card">
+              <h2>Calibration</h2>
+              <div class="grid two">
+                <div class="field">
+                  <label for="accuracyInput">Max GPS Accuracy (m)</label>
+                  <input id="accuracyInput" type="number" min="5" max="100" value="18" />
+                </div>
+                <div class="field">
+                  <label for="minDistanceInput">Min Point Distance (m)</label>
+                  <input id="minDistanceInput" type="number" min="0.5" step="0.5" value="1.5" />
+                </div>
+                <div class="field">
+                  <label for="smoothingInput">Smoothing (0-1)</label>
+                  <input id="smoothingInput" type="number" min="0.05" max="1" step="0.05" value="0.35" />
+                </div>
+                <div class="field">
+                  <label for="maxSpeedInput">Max Speed (m/s)</label>
+                  <input id="maxSpeedInput" type="number" min="2" max="30" value="8" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="unitMode">Units</label>
+                <select id="unitMode">
+                  <option value="metric">Metric (m, km, m², ha)</option>
+                  <option value="acres">Acres + ft²</option>
+                  <option value="imperial">Imperial (ft, mi, ft², acres)</option>
+                </select>
+              </div>
+              <button id="saveCalibrationBtn">Save Calibration</button>
+            </div>
+          </div>
+
+          <p id="status" class="status">Ready.</p>
+        </aside>
+
+        <section class="map-wrap">
+          <div id="map"></div>
+        </section>
+      </section>
+    </main>
+
+    <div id="busyOverlay" class="busy" hidden>
+      <div class="busy-box">
+        <div class="spinner"></div>
+        <p id="busyText">Working...</p>
+      </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.1.0/turf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
